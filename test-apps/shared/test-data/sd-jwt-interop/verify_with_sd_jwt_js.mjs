@@ -4,6 +4,8 @@
 //     npm install && npm run verify
 //
 // Exits non-zero if the library rejects a token it should accept, accepts a wrong nonce, or reveals the wrong claims.
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { keccak_256 } from '@noble/hashes/sha3.js';
 import { SdJwtInstance } from '@sd-jwt/core';
 import { createHash, createPublicKey, verify as nodeVerify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -80,6 +82,68 @@ for (const token of ['dotnet-tree-export-issued.sd-jwt.txt', 'dotnet-tree-export
         console.log('OK   ', token, '(proofpack claim visible, data leaves hash-only)');
     } else {
         fail(`${token}: the proofpack claim is not as expected (${leaves.length} leaves, ${dataLeavesWithData.length} leaking data)`);
+    }
+}
+
+// Zipwire signs with an Ethereum key (ES256K), and the identity a verifier knows is the ADDRESS, not a public key. An address cannot
+// check a signature, so the callback recovers the public key from the 64-byte r||s (RFC 8812, no recovery id), trying both
+// recovery ids, and accepts only if the address derived from it is the expected one.
+const ethereumAddressVerifier = (expectedAddress) => (data, sig) => {
+    const compact = Buffer.from(sig, 'base64url');
+
+    if (compact.length !== 64) {
+        return false;
+    }
+
+    for (const recoveryId of [0, 1]) {
+        try {
+            const recovered = new Uint8Array(65);
+            recovered[0] = recoveryId;
+            recovered.set(compact, 1);
+
+            // noble hashes the message with SHA-256 by default, which is what ES256K signs
+            const publicKey = secp256k1.recoverPublicKey(recovered, Buffer.from(data));
+            const uncompressed = secp256k1.Point.fromBytes(publicKey).toBytes(false);
+            const address = '0x' + Buffer.from(keccak_256(uncompressed.slice(1)).slice(-20)).toString('hex');
+
+            if (address === expectedAddress.toLowerCase()) {
+                return true;
+            }
+        } catch {
+            // a wrong recovery id can make recovery throw; that candidate simply did not sign
+        }
+    }
+
+    return false;
+};
+
+const signerAddress = read('dotnet-es256k-signer-address.txt');
+
+const instanceForAddress = (address) => new SdJwtInstance({
+    hasher,
+    hashAlg: 'sha-256',
+    signAlg: 'ES256K',
+    verifier: ethereumAddressVerifier(address),
+});
+
+for (const token of ['dotnet-es256k-tree-export-issued.sd-jwt.txt', 'dotnet-es256k-tree-export-presented.sd-jwt.txt']) {
+    try {
+        const { payload, header } = await instanceForAddress(signerAddress).verify(read(token));
+
+        if (header?.alg === 'ES256K' && payload.nonAscii === 'Möbius Straße' && payload.proofpack?.merkleTree?.leaves?.length === 21) {
+            console.log('OK   ', token, '(ES256K, signer recovered from its address)');
+        } else {
+            fail(`${token}: verified, but not as expected (alg ${header?.alg})`);
+        }
+    } catch (e) {
+        fail(`${token} was rejected with the right address: ${e.message}`);
+    }
+
+    try {
+        await instanceForAddress('0x1111111111111111111111111111111111111111').verify(read(token));
+        fail(`${token} was accepted for the wrong address`);
+    } catch {
+        console.log('OK   ', token, '(wrong address rejected)');
     }
 }
 

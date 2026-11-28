@@ -39,9 +39,13 @@ Every key is a **throwaway ES256 (P-256) key made for these fixtures**. Only the
 | `dotnet-tree-export-presented.sd-jwt.txt` | ProofPack | The same, with 5 leaves revealed (`nonAscii`, `emoji`, `htmlish`, `nested`, `exponent`) |
 | `dotnet-tree-export-issuer.jwk.json` | ProofPack | Issuer public key for the two above |
 
+| `dotnet-es256k-tree-export-issued.sd-jwt.txt` | ProofPack | The same awkward-values tree exported and signed with the **Ethereum key** (ES256K, header `ES256K`, standard 64-byte `r‖s`), 20 disclosures plus the `proofpack` claim |
+| `dotnet-es256k-tree-export-presented.sd-jwt.txt` | ProofPack | The same with 4 leaves revealed |
+| `dotnet-es256k-signer-address.txt` | ProofPack | The signer's address, `0x639d6caadb5617d324c1ad0becb16262fc58ce5f`, the backward-compat fixtures' throwaway key. An address cannot check a signature, so a verifier recovers the public key and compares addresses |
+
 ## Second library: `@sd-jwt/core`
 
-`npm install && npm run verify` runs `verify_with_sd_jwt_js.mjs`, which checks the fixtures with [`@sd-jwt/core`](https://www.npmjs.com/package/@sd-jwt/core) (version pinned in `package.json`; it says it implements RFC 9901). It is a manual check, like `verify_with_python.py`, and no CI job depends on Node. Result on 2026-11-28: all the plain, nested, array, decoy, tree-export and key-binding tokens verify, a wrong nonce is rejected, and the `proofpack` claim is ordinary visible data to it. Its signature check is a callback we supply (Node's own crypto for ES256 here).
+`npm install && npm run verify` runs `verify_with_sd_jwt_js.mjs`, which checks the fixtures with [`@sd-jwt/core`](https://www.npmjs.com/package/@sd-jwt/core) (version pinned in `package.json`; it says it implements RFC 9901). It is a manual check, like `verify_with_python.py`, and no CI job depends on Node. Result on 2026-11-28: all the plain, nested, array, decoy, tree-export and key-binding tokens verify, a wrong nonce is rejected, and the `proofpack` claim is ordinary visible data to it. Its signature check is a callback we supply: Node's own crypto for ES256, and, for the Ethereum-signed fixtures, a callback that recovers the public key from the signature (`@noble/curves` and `@noble/hashes`, MIT, pinned in `package.json`, added with Luke's yes on 2026-11-28; they are test tooling only) and accepts the token only if the address derived from it is the expected one. A wrong address is rejected. `SdJwtEthereumFixtureTests` checks the same two files with the ProofPack-aware verifier.
 
 The reference holder selects an array element by its position in the **issued** array (decoys count), where ProofPack's `Item(name, index)` uses the position in the **real** array. That is a difference in the holder's API only; the tokens are the same.
 

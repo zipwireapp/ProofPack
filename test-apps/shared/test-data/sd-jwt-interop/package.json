@@ -7,6 +7,8 @@
     "verify": "node verify_with_sd_jwt_js.mjs"
   },
   "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "@sd-jwt/core": "0.25.1"
   }
 }

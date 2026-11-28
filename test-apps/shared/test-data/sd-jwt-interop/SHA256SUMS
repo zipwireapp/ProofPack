@@ -21,3 +21,6 @@ e51898ebddd77a923784a928ee9856a82a4542830bfb34252d81f369aded7823  dotnet-nested-
 ff1565c6f50127b061b8ab79d888cf4ffcb80d016444e10f59face201a94a544  dotnet-tree-export-issued.sd-jwt.txt
 f2439c78851e61d8e108d48c740c8883736818ab014d05ec105aec902704f6b0  dotnet-tree-export-presented.sd-jwt.txt
 6cead38cebf7d0faeedebf5a26c53687c08b8ccfc43ba3c5c7b9d64682d51186  dotnet-tree-export-issuer.jwk.json
+88d16ef141a3aaf0e859ca753452d73e24bbc5b9bd8edcc17ae8444941d2b5b6  dotnet-es256k-signer-address.txt
+c3819a5cff23e779df656e2cfa0e8f43898892cde0fee13223b376bb7a7f90fe  dotnet-es256k-tree-export-issued.sd-jwt.txt
+d9cf738cf68829d2be7e42c69a31443bc8f22708e21f0023adad3375f2b406a2  dotnet-es256k-tree-export-presented.sd-jwt.txt
