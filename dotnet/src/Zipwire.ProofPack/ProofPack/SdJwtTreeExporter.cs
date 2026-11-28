@@ -31,6 +31,10 @@ public static class SdJwtTreeExporter
 
     private static readonly string[] ReservedClaimNames = { SdClaimName, SdAlgClaimName, ProofPackClaimName, ArrayElementKey };
 
+    // RFC 9901 §9.7: claims that decide a token's authenticity or validity must not be selectively disclosable. A leaf with one of
+    // these names is kept hash-only rather than concealed behind a disclosure, and the issuer can still add a visible one itself.
+    private static readonly string[] ValidityCriticalClaimNames = { "iss", "aud", "exp", "nbf", "cnf" };
+
     /// <summary>
     /// Exports a document.
     /// </summary>
@@ -134,6 +138,13 @@ public static class SdJwtTreeExporter
             disclosure = null;
 
             return $"The claim name '{name}' is reserved by SD-JWT or by the exporter.";
+        }
+
+        if (ValidityCriticalClaimNames.Contains(name))
+        {
+            disclosure = null;
+
+            return $"The claim name '{name}' is critical for checking a token's validity, so RFC 9901 §9.7 says it must not be selectively disclosable.";
         }
 
         if (usedNames.Contains(name))

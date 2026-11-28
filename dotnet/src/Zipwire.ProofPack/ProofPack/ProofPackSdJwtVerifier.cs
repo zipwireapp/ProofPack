@@ -105,6 +105,7 @@ public sealed class ProofPackSdJwtVerifier
     private readonly string? expectedAudience;
     private readonly Func<DateTimeOffset> clock;
     private readonly TimeSpan? clockSkew;
+    private readonly IReadOnlyCollection<string>? requiredClaims;
 
     /// <summary>
     /// Creates a verifier.
@@ -116,13 +117,17 @@ public sealed class ProofPackSdJwtVerifier
     /// <param name="expectedAudience">As for <see cref="SdJwtVerifier"/>.</param>
     /// <param name="clock">The current time; UTC now by default.</param>
     /// <param name="clockSkew">Leeway for <c>exp</c> and <c>nbf</c>; none by default.</param>
+    /// <param name="requiredClaims">Top-level claims that must be present, as for <see cref="SdJwtVerifier"/>. They can be visible
+    /// claims such as <c>exp</c> or <c>iss</c>, or tree-proven ones.</param>
     public ProofPackSdJwtVerifier(
         AttestedMerkleExchangeVerificationContext context,
         string? expectedType = DefaultType,
         string? expectedAudience = null,
         Func<DateTimeOffset>? clock = null,
-        TimeSpan? clockSkew = null)
+        TimeSpan? clockSkew = null,
+        IReadOnlyCollection<string>? requiredClaims = null)
     {
+        this.requiredClaims = requiredClaims;
         this.context = context;
         this.expectedType = expectedType;
         this.expectedAudience = expectedAudience;
@@ -246,7 +251,7 @@ public sealed class ProofPackSdJwtVerifier
         }
 
         // The standard SD-JWT checks: signature, type, disclosures against digests, exp, nbf, aud
-        var standard = await new SdJwtVerifier(verifier, this.expectedType, this.expectedAudience, this.clock, this.clockSkew).VerifyAsync(sdJwt);
+        var standard = await new SdJwtVerifier(verifier, this.expectedType, this.expectedAudience, this.clock, this.clockSkew, requiredClaims: this.requiredClaims).VerifyAsync(sdJwt);
 
         if (!standard.IsValid)
         {

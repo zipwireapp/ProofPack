@@ -257,6 +257,26 @@ public class SdJwtPayloadBuilderNestedTests
     }
 
     [TestMethod]
+    public void FromClaims__when__a_nested_object_has_sd_alg__then__it_is_refused()
+    {
+        // RFC 9901 §4.1.1: _sd_alg "MUST NOT be used in any object nested within the payload"
+        var claims = new JsonObject { ["address"] = new JsonObject { ["_sd_alg"] = "sha-256" } };
+
+        var exception = Assert.ThrowsException<SdJwtException>(() => SdJwtPayloadBuilder.FromClaims(claims), "_sd_alg belongs only at the top level.");
+
+        StringAssert.Contains(exception.Message, "_sd_alg", "The message names it.");
+        StringAssert.Contains(exception.Message, "address", "And where it was.");
+    }
+
+    [TestMethod]
+    public void FromClaims__when__an_object_in_an_array_has_sd_alg__then__it_is_refused()
+    {
+        var claims = new JsonObject { ["items"] = new JsonArray(new JsonObject { ["_sd_alg"] = "sha-256" }) };
+
+        Assert.ThrowsException<SdJwtException>(() => SdJwtPayloadBuilder.FromClaims(claims), "The check reaches into arrays too.");
+    }
+
+    [TestMethod]
     public void FromClaims__when__an_array_holds_an_object_that_looks_like_a_digest_placeholder__then__it_is_refused()
     {
         var claims = new JsonObject { ["items"] = new JsonArray("a", new JsonObject { ["..."] = "x" }) };

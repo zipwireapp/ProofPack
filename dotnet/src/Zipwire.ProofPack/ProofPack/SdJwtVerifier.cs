@@ -77,6 +77,7 @@ public sealed class SdJwtVerifier
     private readonly TimeSpan clockSkew;
     private readonly SdJwtKeyBindingPolicy? keyBinding;
     private readonly int maxNestingDepth;
+    private readonly IReadOnlyCollection<string> requiredClaims;
 
     /// <summary>
     /// Creates a verifier.
@@ -89,6 +90,9 @@ public sealed class SdJwtVerifier
     /// <param name="clockSkew">Leeway allowed on <c>exp</c>, <c>nbf</c> and the Key Binding JWT's <c>iat</c>; none by default.</param>
     /// <param name="maxNestingDepth">How many objects may be nested on one path, counting the payload itself; a deeper token
     /// is rejected so a hostile one cannot force runaway recursion. <see cref="DefaultMaxNestingDepth"/> by default.</param>
+    /// <param name="requiredClaims">Top-level claims that must be present in the processed payload, whether visible or disclosed,
+    /// such as <c>exp</c> or <c>iss</c>. The issuer might leave out, or conceal, a claim the verifier needs to judge the token, so
+    /// a verifier says which it needs (RFC 9901 §7.1 step 6 and §9.7). None by default.</param>
     /// <param name="keyBinding">When set, key binding is required: a token without a valid Key Binding JWT is rejected. When
     /// null, key binding is not required and a token that carries a Key Binding JWT is refused, not ignored.</param>
     public SdJwtVerifier(
@@ -98,8 +102,10 @@ public sealed class SdJwtVerifier
         Func<DateTimeOffset>? clock = null,
         TimeSpan? clockSkew = null,
         SdJwtKeyBindingPolicy? keyBinding = null,
-        int maxNestingDepth = DefaultMaxNestingDepth)
+        int maxNestingDepth = DefaultMaxNestingDepth,
+        IReadOnlyCollection<string>? requiredClaims = null)
     {
+        this.requiredClaims = requiredClaims ?? Array.Empty<string>();
         this.maxNestingDepth = maxNestingDepth;
         this.keyBinding = keyBinding;
         this.issuerVerifier = issuerVerifier ?? throw new ArgumentNullException(nameof(issuerVerifier));
@@ -216,6 +222,16 @@ public sealed class SdJwtVerifier
         }
 
         processed!.Remove(SdAlgClaimName);
+
+        // Step 6: the claims this verifier needs must be there, visible or disclosed; a null tells it nothing (RFC 9901 §7.1, §9.7)
+        foreach (var name in this.requiredClaims)
+        {
+            if (!processed.TryGetPropertyValue(name, out var present) || present == null)
+            {
+                return SdJwtVerificationResult.Invalid(
+                    $"The required claim '{name}' is missing. It is not in the token, or it is concealed and was not disclosed (RFC 9901 §7.1 step 6 and §9.7).");
+            }
+        }
 
         // Step 6: validity claims, checked on the processed payload because they might have arrived in a disclosure (RFC 9901 §9.7)
         var validityProblem = this.CheckValidityClaims(processed);

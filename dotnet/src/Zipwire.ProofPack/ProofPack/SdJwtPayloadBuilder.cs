@@ -256,6 +256,12 @@ public sealed class SdJwtPayloadBuilder
                         return $"'{path}' contains '{SdClaimName}', which the builder writes itself at every level";
                     }
 
+                    // RFC 9901 §4.1.1: the hash algorithm claim is for the top level only
+                    if (property.Key == SdAlgClaimName && path.Length > 0)
+                    {
+                        return $"'{path}' contains '{SdAlgClaimName}', which RFC 9901 allows only at the top level of the payload";
+                    }
+
                     var found = FindReservedUse(property.Value, here);
 
                     if (found != null)

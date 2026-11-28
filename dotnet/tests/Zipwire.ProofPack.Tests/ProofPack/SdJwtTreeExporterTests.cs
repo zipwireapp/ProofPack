@@ -288,6 +288,13 @@ public class SdJwtTreeExporterTests
         new object[] { "a reserved claim name", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"_sd\":1}")), "reserved" },
         new object[] { "the name proofpack", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"proofpack\":1}")), "reserved" },
         new object[] { "a repeated claim name", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"name\":\"Someone Else\"}")), "already" },
+
+        // RFC 9901 §9.7: an issuer MUST NOT make the claims that decide a token's validity selectively disclosable
+        new object[] { "a leaf named exp", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"exp\":1883000000}")), "validity" },
+        new object[] { "a leaf named nbf", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"nbf\":1683000000}")), "validity" },
+        new object[] { "a leaf named iss", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"iss\":\"https://sam.example\"}")), "validity" },
+        new object[] { "a leaf named aud", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"aud\":\"https://riley.example\"}")), "validity" },
+        new object[] { "a leaf named cnf", (Action<MerkleTree>)(t => AddRawLeaf(t, "{\"cnf\":{\"jwk\":{}}}")), "validity" },
     };
 
     [TestMethod]

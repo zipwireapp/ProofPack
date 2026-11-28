@@ -397,6 +397,34 @@ public class ProofPackSdJwtVerifierTests
     }
 
     [TestMethod]
+    public async Task VerifyAsync__when_a_required_claim_is_missing__then_it_is_rejected_and_when_present_it_is_accepted()
+    {
+        var scene = NewScene();
+        var without = await ExportedAsync(scene);
+        var export = SdJwtTreeExporter.Export(DocumentOf(CleanTree()), additionalClaims: new JsonObject { ["exp"] = Now.AddDays(1).ToUnixTimeSeconds() });
+        var with = await IssueAsync(scene, export.Payload);
+
+        var verifier = new ProofPackSdJwtVerifier(ContextFor(scene), clock: () => Now, requiredClaims: new[] { "exp" });
+        var missing = await verifier.VerifyAsync(without);
+        var present = await verifier.VerifyAsync(with);
+
+        Assert.IsFalse(missing.IsValid, "The export has no expiry, and this verifier requires one (RFC 9901 §7.1 step 6).");
+        StringAssert.Contains(missing.Message, "exp", "The message names it.");
+        Assert.IsTrue(present.IsValid, $"With an exp it passes. Message: {present.Message}");
+    }
+
+    [TestMethod]
+    public async Task VerifyAsync__when_a_required_claim_is_a_leaf_that_was_not_revealed__then_it_is_rejected()
+    {
+        var scene = NewScene();
+        var presentation = SdJwtPresenter.Present(await ExportedAsync(scene), "nationality");
+
+        var result = await new ProofPackSdJwtVerifier(ContextFor(scene), clock: () => Now, requiredClaims: new[] { "name" }).VerifyAsync(presentation);
+
+        Assert.IsFalse(result.IsValid, "A verifier that needs the name cannot accept a presentation that hides it.");
+    }
+
+    [TestMethod]
     public async Task VerifyAsync__when_a_leaf_was_kept_hash_only__then_the_token_is_valid_and_that_leaf_is_simply_not_a_claim()
     {
         var scene = NewScene();
