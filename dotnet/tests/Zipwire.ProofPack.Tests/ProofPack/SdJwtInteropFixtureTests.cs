@@ -246,6 +246,35 @@ public class SdJwtInteropFixtureTests
             Canonical(presented.Claims), "The presentation revealed street_address, mobile and element 1.");
     }
 
+    [TestMethod]
+    [DataRow("dotnet-tree-export-issued.sd-jwt.txt", 20)]
+    [DataRow("dotnet-tree-export-presented.sd-jwt.txt", 5)]
+    public async Task DotnetTreeExport__when_verified__then_the_claims_come_back_exactly_and_each_one_proves_its_leaf_in_the_tree(string tokenName, int expectedRevealed)
+    {
+        // Frozen output of SdJwtTreeExporter on the awkward-values tree, which the Python reference and @sd-jwt/core both verified
+        var result = await VerifyFixtureAsync(tokenName, "dotnet-tree-export-issuer.jwk.json");
+
+        Assert.IsTrue(result.IsValid, $"Message: {result.Message}");
+        Assert.AreEqual("Möbius Straße", Claim(result, "nonAscii"), "Non-ASCII text survives as the leaf's original text.");
+        Assert.AreEqual("a+b <c> & 'quoted' \"double\"", Claim(result, "htmlish"), "So do the characters .NET would escape.");
+        Assert.AreEqual("é", result.Claims!["nested"]!["a"]![2]!["z"]!.GetValue<string>(), "And a nested object, to its deepest value.");
+        Assert.AreEqual(1, result.Claims["nested"]!["b"]!.GetValue<int>(), "With its other key.");
+
+        // What a ProofPack-aware verifier does: rebuild each revealed leaf from its disclosure and find its hash in the tree
+        var leafHashes = result.Claims["proofpack"]!["merkleTree"]!["leaves"]!.AsArray().Select(leaf => leaf!["hash"]!.GetValue<string>().ToLowerInvariant()).ToHashSet();
+        var disclosures = SdJwt.Parse(ReadFixture(tokenName)).Disclosures;
+
+        Assert.AreEqual(expectedRevealed, disclosures.Count, "The number of leaves the holder revealed.");
+
+        foreach (var disclosure in disclosures)
+        {
+            var rebuilt = MerkleLeafJsonParts.Rebuild(disclosure.RawClaimName!, disclosure.RawValue);
+            var hash = "0x" + Convert.ToHexString(SHA256.HashData(rebuilt.Concat(Base64UrlEncoder.Encoder.DecodeBytes(disclosure.Salt)).ToArray())).ToLowerInvariant();
+
+            Assert.IsTrue(leafHashes.Contains(hash), $"{disclosure.ClaimName}: SHA-256(rebuilt leaf data || salt) must be one of the leaf hashes in the proofpack claim.");
+        }
+    }
+
     private static string FindFixtureDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

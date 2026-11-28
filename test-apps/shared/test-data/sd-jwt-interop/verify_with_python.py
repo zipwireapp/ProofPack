@@ -89,4 +89,24 @@ for name, expected in [
             print("  FAIL: '%s' is %r, expected %r" % (claim, claims.get(claim), value))
             failed = True
 
+# Exported from a Merkle tree of awkward values: disclosures carry each leaf's original text, and a visible proofpack claim
+export_key = JWK.from_json((folder / "dotnet-tree-export-issuer.jwk.json").read_text())
+
+for name in ["dotnet-tree-export-issued.sd-jwt.txt", "dotnet-tree-export-presented.sd-jwt.txt"]:
+    text = (folder / name).read_text().strip()
+
+    try:
+        claims = SDJWTVerifier(text, lambda issuer, header: export_key).get_verified_payload()
+    except Exception as e:  # noqa: BLE001
+        print(name, "-> REJECTED:", type(e).__name__, e)
+        failed = True
+        continue
+
+    leaves = claims.get("proofpack", {}).get("merkleTree", {}).get("leaves", [])
+    print(name, "-> nonAscii %r, proofpack leaves %d" % (claims.get("nonAscii"), len(leaves)))
+
+    if claims.get("nonAscii") != "Möbius Straße" or len(leaves) != 21 or any("data" in leaf for leaf in leaves[1:]):
+        print("  FAIL: wrong claim or a leaf that is not hash-only")
+        failed = True
+
 sys.exit(1 if failed else 0)

@@ -18,3 +18,6 @@ cbb74e42e7bc539406d6c01d8e9fde9d62da9fe2a6223051fa94a995d7fdaf48  python-nested-
 b6b384e798b44743f055ec400e2b6736c9c17ce9c3754e1ce264792a8bf9cf9a  dotnet-nested-issued.sd-jwt.txt
 e51898ebddd77a923784a928ee9856a82a4542830bfb34252d81f369aded7823  dotnet-nested-presented.sd-jwt.txt
 89fa8c9f4cb77034c1ae14b9ed74c888388424f03b76f62427c21ee0933620b8  dotnet-nested-issuer.jwk.json
+ff1565c6f50127b061b8ab79d888cf4ffcb80d016444e10f59face201a94a544  dotnet-tree-export-issued.sd-jwt.txt
+f2439c78851e61d8e108d48c740c8883736818ab014d05ec105aec902704f6b0  dotnet-tree-export-presented.sd-jwt.txt
+6cead38cebf7d0faeedebf5a26c53687c08b8ccfc43ba3c5c7b9d64682d51186  dotnet-tree-export-issuer.jwk.json

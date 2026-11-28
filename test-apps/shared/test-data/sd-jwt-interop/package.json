@@ -1,0 +1,12 @@
+{
+  "name": "sd-jwt-interop-check",
+  "private": true,
+  "type": "module",
+  "description": "Checks the frozen SD-JWT fixtures with the independent @sd-jwt/core library. Not part of any build.",
+  "scripts": {
+    "verify": "node verify_with_sd_jwt_js.mjs"
+  },
+  "dependencies": {
+    "@sd-jwt/core": "0.25.1"
+  }
+}

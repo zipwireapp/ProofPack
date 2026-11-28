@@ -35,6 +35,14 @@ Every key is a **throwaway ES256 (P-256) key made for these fixtures**. Only the
 | `dotnet-nested-presented.sd-jwt.txt` | ProofPack | `Claim("address", a => a.Claim("street_address"))`, `Claim("phone", p => p.Claim("mobile"))` and `Item("nationalities", 1)` |
 | `dotnet-nested-issuer.jwk.json` | ProofPack | Issuer public key for the two above |
 
+| `dotnet-tree-export-issued.sd-jwt.txt` | ProofPack | `SdJwtTreeExporter` output for the awkward-values tree in `../merkle-leaf-values/` (non-ASCII, emoji, escapes, nested objects, numbers): 20 disclosures built from each leaf's original raw text, plus the visible `proofpack` claim (the redacted tree and attestation) |
+| `dotnet-tree-export-presented.sd-jwt.txt` | ProofPack | The same, with 5 leaves revealed (`nonAscii`, `emoji`, `htmlish`, `nested`, `exponent`) |
+| `dotnet-tree-export-issuer.jwk.json` | ProofPack | Issuer public key for the two above |
+
+## Second library: `@sd-jwt/core`
+
+`npm install && npm run verify` runs `verify_with_sd_jwt_js.mjs`, which checks the fixtures with [`@sd-jwt/core`](https://www.npmjs.com/package/@sd-jwt/core) (version pinned in `package.json`; it says it implements RFC 9901). It is a manual check, like `verify_with_python.py`, and no CI job depends on Node. Result on 2026-11-28: all the plain, nested, array, decoy, tree-export and key-binding tokens verify, a wrong nonce is rejected, and the `proofpack` claim is ordinary visible data to it. Its signature check is a callback we supply (Node's own crypto for ES256 here).
+
 The reference holder selects an array element by its position in the **issued** array (decoys count), where ProofPack's `Item(name, index)` uses the position in the **real** array. That is a difference in the holder's API only; the tokens are the same.
 
 ## How each direction is checked
