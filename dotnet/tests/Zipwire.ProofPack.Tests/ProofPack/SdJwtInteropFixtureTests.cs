@@ -275,6 +275,66 @@ public class SdJwtInteropFixtureTests
         }
     }
 
+    private static ProofPackSdJwtVerifier ProofPackVerifierForTreeExportFixture() => new(
+        new AttestedMerkleExchangeVerificationContext(
+            TimeSpan.FromDays(1),
+            (algorithm, attesters) => VerifierFromJwkFixture("dotnet-tree-export-issuer.jwk.json"),
+            JwsSignatureRequirement.AtLeastOne,
+            nonce => Task.FromResult(nonce == "interop-doc-nonce"),
+            document => Task.FromResult(AttestationResult.Success("ok", "0xattester", "uid"))),
+        expectedType: null, // the fixtures carry the standard example type
+        clock: () => new DateTimeOffset(2026, 11, 28, 13, 0, 0, TimeSpan.Zero));
+
+    [TestMethod]
+    [DataRow("dotnet-tree-export-issued.sd-jwt.txt", 20)]
+    [DataRow("dotnet-tree-export-presented.sd-jwt.txt", 5)]
+    public async Task DotnetTreeExport__when_verified_by_the_proofpack_aware_verifier__then_every_revealed_leaf_is_proven(string tokenName, int expectedProven)
+    {
+        var result = await ProofPackVerifierForTreeExportFixture().VerifyAsync(ReadFixture(tokenName));
+
+        Assert.IsTrue(result.IsValid, $"Message: {result.Message}");
+        Assert.AreEqual(expectedProven, result.ProvenClaims!.Count, "Each revealed leaf is a proven claim.");
+        Assert.AreEqual("Möbius Straße", result.ProvenClaims["nonAscii"]!.GetValue<string>(), "To the byte.");
+        Assert.AreEqual("https://sam.example", result.OtherClaims!["iss"]!.GetValue<string>(), "While iss is only asserted by the signer.");
+    }
+
+    [TestMethod]
+    public async Task DotnetTreeExport__when_a_revealed_value_is_swapped_for_another__then_the_proofpack_aware_verifier_rejects_it_though_a_generic_one_accepts_it()
+    {
+        // Replace the disclosure for "plain" with a forged one under the same salt, and fix up _sd. The result is a valid SD-JWT
+        // only if it is re-signed, so this builds the token afresh with a throwaway key; the point is the tree check, not the signature.
+        var original = SdJwt.Parse(ReadFixture("dotnet-tree-export-issued.sd-jwt.txt"));
+        var target = original.Disclosures.Single(d => d.ClaimName == "plain");
+        var forged = SdJwtDisclosure.CreateFromRaw(target.Salt, target.RawClaimName!, "\"Not Sam\"");
+
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var p = key.ExportParameters(false);
+        var verifier = ES256JwsVerifier.FromJwk(Base64UrlEncoder.Encoder.Encode(p.Q.X!), Base64UrlEncoder.Encoder.Encode(p.Q.Y!));
+
+        var claims = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(System.Text.Encoding.UTF8.GetString(Base64UrlEncoder.Encoder.DecodeBytes(original.IssuerJwt.Split('.')[1])))!;
+        var digests = claims["_sd"]!.AsArray();
+        digests[digests.ToList().FindIndex(n => n!.GetValue<string>() == target.ComputeDigest())] = forged.ComputeDigest();
+
+        var token = await new SdJwtIssuer(new ES256JwsSigner(key)).IssueAsync(
+            new SdJwtPayload(claims, original.Disclosures.Select(d => d == target ? forged : d).ToList()), "example+sd-jwt");
+
+        var generic = await new SdJwtVerifier(verifier).VerifyAsync(token);
+        var aware = await new ProofPackSdJwtVerifier(
+            new AttestedMerkleExchangeVerificationContext(
+                TimeSpan.FromDays(1),
+                (algorithm, attesters) => verifier,
+                JwsSignatureRequirement.AtLeastOne,
+                nonce => Task.FromResult(true),
+                document => Task.FromResult(AttestationResult.Success("ok", "0xattester", "uid"))),
+            expectedType: null,
+            clock: () => new DateTimeOffset(2026, 11, 28, 13, 0, 0, TimeSpan.Zero)).VerifyAsync(token);
+
+        Assert.IsTrue(generic.IsValid, "A generic SD-JWT verifier is satisfied: the signature and digests are consistent.");
+        Assert.AreEqual("Not Sam", Claim(generic, "plain"), "And it hands over the forged value.");
+        Assert.IsFalse(aware.IsValid, "Only the tree can show the value is not the one that was attested.");
+        StringAssert.Contains(aware.Message, "not a leaf", "The message says so.");
+    }
+
     private static string FindFixtureDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
