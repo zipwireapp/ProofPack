@@ -1,0 +1,7 @@
+116d54486c2c5c5fc533735aae5162cfd960ef9bdb7aab4d31e83ceab2bd390f  5-1-issuance.sd-jwt.txt
+edcf96b17377ffaf6378323c4e8e8b615edcb6390369b32e3e9f15baf518b5c7  5-2-presentation-with-key-binding.sd-jwt.txt
+86bdda575ae031f88d11c5a00b1e395dececedfe38020b70d6e3286e4cac9b50  a-1-simple-structured.sd-jwt.txt
+82ec379f66ece6e70ff135287b658b3ff456138729948303f334618789a05e5b  a-2-complex-structured.sd-jwt.txt
+14884331f53a850f6ecc7d39817011a1d12c2eb3af6abf20d9e3bf5fe06a7338  a-3-sd-jwt-vc-issuance.sd-jwt.txt
+4127391ccc4ecd88ab53d4cab1098bd449eaf060091e2015d6697063261ea2a6  a-3-sd-jwt-vc-presentation.sd-jwt.txt
+cc871ca16dfe077b69663e9ebbfb2664214d74975fe5bc32e658a2b4b4c3a31f  issuer.jwk.json
