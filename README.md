@@ -320,6 +320,7 @@ For a complete overview of all documentation, see the **[Documentation Index](do
 - **[JavaScript Implementation](javascript/README.md)** - Complete JavaScript/TypeScript implementation overview with usage examples and API documentation
 - **[JavaScript Ethereum Integration](javascript/packages/ethereum/README.md)** - Ethereum-specific functionality for JavaScript implementation
 - **[IsDelegate verification](docs/isdelegate-verification.md)** - Delegation (acting on behalf) attestation chains on EAS
+- **[SD-JWT conformance](docs/SD_JWT_CONFORMANCE.md)** - New in .NET `Zipwire.ProofPack` 1.5.0 (.NET only): SD-JWT (RFC 9901) issue, present and verify, and export of an existing Merkle tree as an SD-JWT that other SD-JWT libraries can read; lists each RFC requirement and how it is tested
 
 ### Testing & Compatibility
 - **[Cross-Platform Testing](test-apps/README.md)** - Cross-platform compatibility testing framework

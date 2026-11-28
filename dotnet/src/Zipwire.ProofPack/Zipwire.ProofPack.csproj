@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <RootNamespace>Zipwire</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Authors>The Zipwire Contributors</Authors>
     <Company>Zipwire</Company>
     <Description>A verifiable data exchange format for secure, privacy-preserving sharing</Description>
@@ -13,15 +13,16 @@
     <PackageProjectUrl>https://github.com/zipwireapp/ProofPack</PackageProjectUrl>
     <RepositoryUrl>https://github.com/zipwireapp/ProofPack</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>verifiable-data;proof;attestation;jws</PackageTags>
+    <PackageTags>verifiable-data;proof;attestation;jws;sd-jwt;selective-disclosure</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>
-      Version 1.4.0 of Zipwire.ProofPack.
-      - New: BuildCompactSignedAsync on AttestedMerkleExchangeBuilder and TimestampedMerkleExchangeBuilder.
-      - Changed: new attested and timestamped tokens no longer carry the cty header.
-      - Changed: JwsEnvelopeReader takes the algorithm from the protected header, and an unprotected header without alg now parses.
-      - JavaScript-signed envelopes can now be read.
+      Version 1.5.0 of Zipwire.ProofPack.
+      - New: SD-JWT (RFC 9901) issue, present, verify, key binding, nested claims, array elements and decoys. .NET only.
+      - New: export an existing attested Merkle tree as an SD-JWT (SdJwtTreeExporter) and verify it with ProofPackSdJwtVerifier.
+      - New: ES256JwsSigner and ES256JwsVerifier.
+      - Behaviour change: DefaultRsaSigner now writes the RS256 signature in base64url (RFC 7515). DefaultRsaVerifier reads both forms. Tokens from the new signer fail on older verifiers.
+      - Behaviour change: SdJwtPresenter.Present by name now means top-level claims only.
     </PackageReleaseNotes>
     <Copyright>Copyright © 2024 The Zipwire Contributors</Copyright>
   </PropertyGroup>

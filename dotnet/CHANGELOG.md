@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-28 (Zipwire.ProofPack 1.5.0, Zipwire.ProofPack.Ethereum 1.6.0)
+
+Adds SD-JWT (RFC 9901) to the .NET library, including export from an existing Merkle tree and a verifier that proves each revealed claim is a leaf of the attested tree. SD-JWT is .NET only; JavaScript does not have it yet. Checked against the RFC 9901 examples, the Python `sd-jwt` reference implementation and `@sd-jwt/core` (see `docs/SD_JWT_CONFORMANCE.md`).
+
+### Known limits
+- The JSON serialization of SD-JWT (RFC 9901 §8) is not implemented; only the compact form.
+- The holder side has no full "receive and store" API yet; the presenter works on tokens you already hold.
+
 ### Changed
 - **Zipwire.ProofPack (behaviour change):** `DefaultRsaSigner` now writes the RS256 signature in **base64url**, as RFC 7515 requires. Before, it wrote standard base64, which other JWT libraries could not read. `DefaultRsaVerifier` accepts base64url **and** standard base64, so RS256 tokens already issued keep verifying. A token from the new signer fails on a verifier older than this change, which decodes standard base64 only.
 
