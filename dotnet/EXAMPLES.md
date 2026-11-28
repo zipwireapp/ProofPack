@@ -639,4 +639,78 @@ if (verifyResult.IsValid)
 - Compatibility with JWT/JOSE libraries
 - Transmission over URL parameters or headers
 
-For multi-signature support, always use JSON serialization via `BuildAsync()`. 
+For multi-signature support, always use JSON serialization via `BuildAsync()`.
+
+## SD-JWT (RFC 9901, .NET only, since Zipwire.ProofPack 1.5.0)
+
+An SD-JWT lets the holder reveal some claims and hide the rest. Compact form only; the JSON serialization is not implemented. The conformance evidence is in [SD_JWT_CONFORMANCE.md](../docs/SD_JWT_CONFORMANCE.md).
+
+### Issue, present and verify plain claims
+
+```csharp
+// Issuer (Sam): conceal given_name and the street inside address
+var payload = SdJwtPayloadBuilder
+    .FromClaims(new JsonObject
+    {
+        ["iss"] = "https://issuer.example",
+        ["exp"] = DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds(),
+        ["given_name"] = "Sam",
+        ["address"] = new JsonObject { ["street_address"] = "1 High St", ["country"] = "GB" },
+    })
+    .Conceal("given_name")
+    .Conceal("address", a => a.Conceal("street_address"))
+    .Build();
+
+var token = await new SdJwtIssuer(new ES256JwsSigner(ecdsaP256Key)).IssueAsync(payload, "example+sd-jwt");
+
+// Holder (Sam to Riley): reveal only the street
+var presentation = SdJwtPresenter.Present(token, s => s.Claim("address", a => a.Claim("street_address")));
+
+// Verifier (Riley): names what it requires, because a missing exp is otherwise not an error
+var verifier = new SdJwtVerifier(
+    ES256JwsVerifier.FromJwk(issuerX, issuerY),
+    expectedType: "example+sd-jwt",
+    expectedAudience: null,
+    requiredClaims: new[] { "iss", "exp" });
+
+var result = await verifier.VerifyAsync(presentation);   // result.IsValid, result.Claims
+```
+
+Array elements work the same way: `.ConcealItem("nationalities", 1)` to issue, `s.Item("nationalities", 1)` to reveal (the index counts real elements, never decoys). Add `.WithDecoys(3)` or `.WithItemDecoys("nationalities", 2)` so the number of hidden claims is not visible. To bind a presentation to the holder, give the issuer `WithHolderKey(publicJwk)`, call `SdJwtPresenter.PresentAsync(...)` with the holder's signer, audience and nonce, and give the verifier `SdJwtKeyBindingPolicy.ForEs256(audience)` and the nonce you issued.
+
+### Export an existing attested Merkle tree and verify it
+
+This is the Zipwire path: a tree you already minted becomes an SD-JWT that any SD-JWT library can read, and `ProofPackSdJwtVerifier` additionally proves each revealed claim is a leaf of the attested tree.
+
+```csharp
+// document is an AttestedMerkleExchangeDoc you already have. Its root must verify.
+var export = SdJwtTreeExporter.Export(document, additionalClaims: new JsonObject { ["iss"] = "https://zipwire.example" });
+
+// Sign with the attester's Ethereum key (ES256K, standard 64-byte r||s)
+var token = await new SdJwtIssuer(new ES256KJwsSigner(privateKey))
+    .IssueAsync(export.Payload, ProofPackSdJwtVerifier.DefaultType);   // typ "proofpack+sd-jwt"
+
+var presentation = SdJwtPresenter.Present(token, "nationality");
+
+// Same context as AttestedMerkleExchangeReader: the signature verifier is built from the attester's address
+var verifier = new ProofPackSdJwtVerifier(new AttestedMerkleExchangeVerificationContext(
+    TimeSpan.FromMinutes(5),
+    (algorithm, attesters) => algorithm == "ES256K" && attesters.Count == 1
+        ? new ES256KJwsVerifier(EthereumAddress.Parse(attesters.Single()))
+        : null,
+    JwsSignatureRequirement.AtLeastOne,
+    nonce => Task.FromResult(true),
+    doc => attestationVerifier.VerifyAsync(doc)));
+
+var result = await verifier.VerifyAsync(presentation);
+// result.ProvenClaims: revealed leaves backed by the tree ("nationality")
+// result.OtherClaims:  visible claims only the signer asserts ("iss")
+```
+
+A leaf that cannot be exported (private, more than one property, reserved name such as `iss`, no salt) makes `Export` fail and name it. Pass `UnexportableLeafPolicy.KeepHashOnly` to export the rest and list the skipped leaves in `export.UnexportableLeaves`. A Merkle leaf is hashed from its original bytes, so the exporter splices each leaf's raw JSON text and the tree's root, hashes and attestation are unchanged.
+
+For an Ethereum wallet as the holder, see `SdJwtEs256K.HolderKey(privateKey)` and `SdJwtEs256K.KeyBindingPolicy(audience)` in `Zipwire.ProofPack.Ethereum`.
+
+### Installing
+
+`Zipwire.ProofPack.Ethereum` pins `Microsoft.Extensions.Configuration` at `[8.0.0,)`, while its `Evoq.Ethereum` dependency needs 10.0.1, so a new project may fail restore with NU1605 (package downgrade). Add `<PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.1" />` to your project. 

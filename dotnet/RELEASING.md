@@ -34,7 +34,7 @@ Even after publishing the base package and clearing caches, transitive resolutio
   - [ ] `dotnet add package <YourPackage> --source local`
 
 ## Release
-- [ ] Tag the release in git using platform-specific format (e.g., `v1.2.3-dotnet`)
+- [ ] Tag the release in git using platform-specific format (e.g., `v1.2.3-dotnet`). When the two packages have different versions, tag with the version of the package published last (Ethereum), and never move an existing tag: `v1.6.0-dotnet` marks core 1.5.0 plus Ethereum 1.6.0, because `v1.5.0-dotnet` was already the earlier Ethereum-only release
 - [ ] Push the tag to GitHub
 - [ ] Publish the package(s) to NuGet.org:
 - [ ] `dotnet nuget push ./artifacts/*.nupkg --api-key <your-nuget-api-key> --source https://api.nuget.org/v3/index.json`

@@ -39,6 +39,20 @@ Ethereum-specific implementations including ES256K signature verification and EA
 | `AttestationVerifierFactory` | Factory for creating and resolving attestation verifiers | Service ID-based verifier resolution, Dependency injection pattern | `IAttestationVerifier` |
 | `EasAttestationVerifier` (Ethereum) | Verifies EAS attestations | Blockchain-based attestation verification, Network configuration | `Evoq.Ethereum`, `ReadOnlyEasClient` |
 
+### SD-JWT Classes (core, .NET only, RFC 9901)
+
+| Class | Purpose | Key Features |
+|-------|---------|--------------|
+| `SdJwtPayloadBuilder` / `SdJwtObjectBuilder` | Choose which claims are selectively disclosable | Top-level and nested `Conceal`, array elements with `ConcealItem`, decoys, holder key via `WithHolderKey` |
+| `SdJwtIssuer` / `SdJwt` | Sign a payload and write the compact `jwt~disclosure~...~` form | Any `IJwsSigner`; `SdJwt.Parse` reads it back |
+| `SdJwtPresenter` | The holder's step: reveal chosen claims | By name or by path (`SdJwtSelection`), optional Key Binding JWT |
+| `SdJwtVerifier` | Generic RFC 9901 verification | Signature, disclosures, `exp`/`nbf`/`aud`, required claims, key binding policy |
+| `SdJwtTreeExporter` | Export an existing `AttestedMerkleExchangeDoc` as an SD-JWT | Each data leaf becomes a disclosure built from the leaf's raw JSON, so its hash still matches the tree; `UnexportableLeafPolicy` |
+| `ProofPackSdJwtVerifier` | Verify an exported token and prove each revealed claim is a leaf of the attested tree | Same checks and order as `AttestedMerkleExchangeReader`; `ProvenClaims` kept apart from `OtherClaims` |
+| `MerkleLeafJsonParts` | Split a one-property leaf into raw name and value, and splice back byte for byte | Groundwork for the export |
+
+`Zipwire.ProofPack.Ethereum` adds `SdJwtEs256K` (holder key and key-binding policy for an Ethereum wallet key). See [SD-JWT conformance](../docs/SD_JWT_CONFORMANCE.md).
+
 ### Ethereum-Specific Classes
 
 | Class | Purpose | Key Features | Dependencies |

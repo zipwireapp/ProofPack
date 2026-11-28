@@ -140,6 +140,7 @@ Our own tests as well:
 ## Progress, decisions, parking lot
 
 **Progress**
+- [x] **Released 2026-11-28:** `Zipwire.ProofPack` 1.5.0 and `Zipwire.ProofPack.Ethereum` 1.6.0 on nuget.org; commits `d33067c`, `648f99f`; tag `v1.6.0-dotnet` (`v1.5.0-dotnet` was already the earlier Ethereum-only release, so it was not moved). Smoke-tested from the published packages in a clean project (export with an Ethereum key, present, verify: `valid=True proven=[nationality]`). Usage guide added to `dotnet/EXAMPLES.md`, classes added to `dotnet/ARCHITECTURE.md`. Finding: a new project referencing `Zipwire.ProofPack.Ethereum` fails restore with NU1605 unless it references `Microsoft.Extensions.Configuration` 10.0.1 (already true of Ethereum 1.5.0; the package's `[8.0.0,)` floor should be raised, see parking lot).
 - [x] ES256 signer and verifier (dotnet, `Zipwire.ProofPack`): `ES256JwsSigner`, `ES256JwsVerifier` (2026-11-19). Tests in `ES256SignerVerifierTests`, including the RFC 7515 Appendix A.3 known-answer vector; mutation-checked. Not yet released (CHANGELOG "Unreleased").
 - [x] Scope (plain RFC 9901 first), Shape 2, ordering (moot under Shape 2), decoys: decided 2026-11-19
 - [x] Key lookup (open point 5), `typ` (point 6) and key binding: decided 2026-11-24, see Decisions
@@ -206,6 +207,8 @@ Our own tests as well:
   - **Release bar: include `FromExistingTree`.** The SD-JWT classes ship in the next `Zipwire.ProofPack` version together with ES256 and the RS256 base64url fix, but only once SD-JWT can be exported from an existing ProofPack Merkle tree (the Tz-facing piece), not at core feature-complete. So ES256 and the RS256 fix wait for that layer. Consequence for order: nested claims and arrays are still needed first (the layer sits on the core), and the `FromExistingTree` leaf-bytes round-trip risk (rebuilding each leaf's `data` byte for byte) should be tried early, not last, because it now gates the release.
 
 **Parking lot**
+- Raise `Microsoft.Extensions.Configuration` (and its two siblings) in `Zipwire.ProofPack.Ethereum.csproj` from `[8.0.0,)` to `[10.0.1,)` in the next Ethereum release, so a new project restores without a manual reference (found in the 2026-11-28 smoke test; also true of 1.5.0).
+- No GitHub release page exists for `v1.6.0-dotnet`; creating one is outward-facing, so it waits for Luke.
 - ~~`DefaultRsaSigner` wrote its signature in standard base64.~~ Fixed 2026-11-19 after Luke chose "fix both at once": the signer writes base64url, the verifier accepts both forms (`DefaultRsaSignatureEncodingTests`). Uncommitted at the time of writing; not yet released.
 - `ES256JwsVerifier.FromJwk` creates an `ECDsa` that the verifier owns and never disposes; fine for short-lived use, worth an `IDisposable` if verifiers are cached.
 - Found by the interop check, harmless: `ES256JwsSigner` writes the header `typ` as `example+sd-jwt` (the JSON encoder escapes `+`). Valid JSON, and the Python reference reads it as `example+sd-jwt`, but a plain-text check or a sloppy parser might not. Worth switching the header encoder to `UnsafeRelaxedJsonEscaping` (as `SdJwtDisclosure` already does) in a later pass; it would change the header bytes, so existing fixtures stay as they are and a new one is added.
