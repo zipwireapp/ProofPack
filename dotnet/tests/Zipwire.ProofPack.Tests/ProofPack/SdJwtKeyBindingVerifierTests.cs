@@ -306,6 +306,34 @@ public class SdJwtKeyBindingVerifierTests
     }
 
     [TestMethod]
+    [DataRow("nonce")]
+    [DataRow("sd_hash")]
+    [DataRow("aud")]
+    public async Task VerifyAsync__when__a_required_string_claim_has_the_wrong_type__then__it_is_invalid(string claim)
+    {
+        // RFC 9901 §4.3: nonce MUST be a string, aud a single string, and sd_hash a base64url string
+        var scene = await NewSceneAsync();
+        var handMade = await HandMadeAsync(scene, GoodPayload(scene, p => p[claim] = 12345));
+
+        // For the nonce the verifier expects the very text "12345", so only the number's TYPE can make it fail
+        var result = await VerifierFor(scene).VerifyAsync(handMade, claim == "nonce" ? "12345" : Nonce);
+
+        Assert.IsFalse(result.IsValid, $"A number is not acceptable as '{claim}', even when it reads the same as the expected value.");
+    }
+
+    [TestMethod]
+    public async Task VerifyAsync__when__iat_is_a_string__then__it_is_invalid()
+    {
+        var scene = await NewSceneAsync();
+        var handMade = await HandMadeAsync(scene, GoodPayload(scene, p => p["iat"] = "yesterday"));
+
+        var result = await VerifierFor(scene).VerifyAsync(handMade, Nonce);
+
+        Assert.IsFalse(result.IsValid, "RFC 9901 §4.3: iat is a time in the RFC 7519 syntax, a number.");
+        StringAssert.Contains(result.Message, "iat", "The message says why.");
+    }
+
+    [TestMethod]
     public async Task VerifyAsync__when__aud_is_an_array__then__it_is_invalid()
     {
         var scene = await NewSceneAsync();
