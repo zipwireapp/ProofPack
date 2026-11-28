@@ -1,5 +1,7 @@
 # TODO: Add Standard JWT Claims to ProofPack Payloads
 
+> **Tracking:** Phase 0 (below) is done and shipped. The remaining claims (Phases 1 to 3) are issue [#6](https://github.com/zipwireapp/ProofPack/issues/6), planned as one release (`Zipwire.ProofPack` 1.6.0 with the JavaScript base package). This file stays as the design record.
+
 ## Overview
 
 ProofPack currently includes custom fields in proof payloads (`merkleTree`, `attestation`, `timestamp`, `nonce`) but does not include standard JWT claims. This document outlines which claims should be added, why, and implementation considerations.
@@ -97,8 +99,8 @@ So dotnet-signed tokens verify in dotnet only, and JavaScript-signed tokens veri
 - [x] Tests for each defect, written red first and now green (the dotnet ones live in `BackwardCompatFixtureTests*.cs`, the JavaScript ones in `backward-compat-fixtures.test.js`)
 - [x] 0.2 (release 1) dotnet `ES256KJwsVerifier` accepts base64url and standard base64, 64-byte `r‖s` (tries recovery id 0 and 1 against the expected address) and 65-byte `r‖s‖v`. `ES256KSignatureDecoder`. All 12 fixtures verify in dotnet; a wrong address or an altered payload is still rejected (mutation-checked).
 - [x] 0.1 (release 2) code and tests done 2026-11-19: the `ES256KJwsSigner` default and the `Jws` format now write 64-byte base64url; `Ethereum` stays as an explicit legacy option (`ES256KJwsSignerFormatTests`, new `dotnet-default-*` fixtures). **Released 2026-11-19 as `Zipwire.ProofPack.Ethereum` 1.5.0** (NuGet, tag `v1.5.0-dotnet`, GitHub release).
-- [x] RS256 signature in base64url (decided 2026-11-19, "fix both at once"): `DefaultRsaSigner` writes base64url; `DefaultRsaVerifier` accepts base64url and the legacy standard base64 (`DefaultRsaSignatureEncodingTests`). Done in the working tree, **not yet committed or released**; it goes out with the next `Zipwire.ProofPack` release together with the ES256 classes.
-- [x] 0.4 `BuildCompactSignedAsync(IJwsSigner)` on `AttestedMerkleExchangeBuilder` and `TimestampedMerkleExchangeBuilder` (`MerkleExchangeBuilderCompactTests`). Not yet mentioned in `dotnet/EXAMPLES.md`.
+- [x] RS256 signature in base64url (decided 2026-11-19, "fix both at once"): `DefaultRsaSigner` writes base64url; `DefaultRsaVerifier` accepts base64url and the legacy standard base64 (`DefaultRsaSignatureEncodingTests`). **Released 2026-11-28 in `Zipwire.ProofPack` 1.5.0**, together with the ES256 classes and SD-JWT.
+- [x] 0.4 `BuildCompactSignedAsync(IJwsSigner)` on `AttestedMerkleExchangeBuilder` and `TimestampedMerkleExchangeBuilder` (`MerkleExchangeBuilderCompactTests`). Shipped in 1.4.0; the compact JWS section of `dotnet/EXAMPLES.md` documents it.
 - [x] 0.3 new tokens carry no `cty` (dotnet `JwsEnvelopeBuilder` takes a nullable content type; the exchange builders pass none, in dotnet and JavaScript). The generic builder keeps an explicit content type. Old tokens with `cty` still verify (fixtures).
 - [x] 0.5 reader takes `alg` from the protected header; unprotected header may omit `alg` (`UnprotectedJwsHeaderConverter`)
 - [x] 0.6 JavaScript `MerkleTree` serializes in spec form (`MerkleTree.toJSON()`), and `MerkleTree.parse` still reads the legacy layout. Tests: `packages/base/test/MerkleTreeWireShape.test.js`. New `js-specshape-*` fixtures; dotnet reads their trees.

@@ -1,5 +1,7 @@
 # TODO: ABI decoding for EAS attestation payloads
 
+> **Tracking:** issue [#5](https://github.com/zipwireapp/ProofPack/issues/5), planned for `Zipwire.ProofPack.Ethereum` 1.7.0 and the matching JavaScript Ethereum package. This file stays as the design and test plan.
+
 ## Goal
 
 When ProofPack deals with EAS attestations and needs to decode the custom `data` payload (e.g. IsDelegate, PrivateData, or other schemas), do it using **Evoq.Ethereum**’s ABI decoder with an explicit schema (shape, types, layout) rather than ad‑hoc byte slicing.
