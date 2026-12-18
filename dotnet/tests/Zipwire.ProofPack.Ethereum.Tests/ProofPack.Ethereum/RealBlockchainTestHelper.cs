@@ -167,17 +167,12 @@ export Blockchain__Ethereum__Addresses__TZContractDevTestAddress=0x...
 export Blockchain__Ethereum__Addresses__Hardhat1PrivateKey=0x...
 export Blockchain__Ethereum__Addresses__Hardhat1Address=0x...
 
-# Optional: Google Sepolia (requires project ID)
-export Blockchain__Ethereum__JsonRPC__GoogleSepolia__ProjectId=your_google_project_id
-export Blockchain__Ethereum__JsonRPC__GoogleSepolia__ApiKey=your_google_api_key
-
 Note: For attestation verification (read-only operations), only the API key is required.
 Private keys are only needed for signing transactions or writing to the blockchain.
 
 You can get API keys from:
 - Coinbase: https://www.coinbase.com/cloud/products/node
 - Alchemy: https://www.alchemy.com/
-- Google: https://cloud.google.com/blockchain-node-engine
 ";
     }
 }
