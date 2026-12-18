@@ -22,14 +22,11 @@ Blockchain__Ethereum__JsonRPC__{Provider}__ApiKey
 **Supported Providers:**
 - `Coinbase` - Coinbase Cloud Node
 - `Alchemy` - Alchemy API
-- `GoogleSepolia` - Google Cloud Blockchain Node Engine (requires additional project ID)
 
 **Examples:**
 ```bash
 export Blockchain__Ethereum__JsonRPC__Coinbase__ApiKey=your_coinbase_api_key
 export Blockchain__Ethereum__JsonRPC__Alchemy__ApiKey=your_alchemy_api_key
-export Blockchain__Ethereum__JsonRPC__GoogleSepolia__ApiKey=your_google_api_key
-export Blockchain__Ethereum__JsonRPC__GoogleSepolia__ProjectId=your_google_project_id
 ```
 
 ### Ethereum Account Credentials (Optional - only needed for write operations)
@@ -73,7 +70,6 @@ For convenience, the following combinations have pre-configured endpoint URL pat
 - **Ethereum Sepolia** (Testnet) - `"Ethereum Sepolia"`
   - Coinbase: `https://api.developer.coinbase.com/rpc/v1/sepolia/{apiKey}`
   - Alchemy: `https://eth-sepolia.g.alchemy.com/v2/{apiKey}`
-  - GoogleSepolia: `https://blockchain.googleapis.com/v1/projects/{projectId}/locations/us-central1/endpoints/ethereum-sepolia/rpc?key={apiKey}`
 
 #### Local Development
 - **Hardhat** (Local) - `"Hardhat"`
@@ -97,7 +93,6 @@ var customConfig = new EasNetworkConfiguration(
 **Any JSON-RPC provider** can be used, including:
 - **Coinbase Cloud Node** - Supports Base and Ethereum networks
 - **Alchemy** - Supports multiple networks including Base, Ethereum, Optimism, Polygon
-- **Google Cloud Blockchain Node Engine** - Supports Ethereum Sepolia
 - **Infura** - Supports multiple networks
 - **QuickNode** - Supports multiple networks
 - **Your own node** - Any JSON-RPC endpoint
@@ -217,12 +212,6 @@ dotnet test
 2. Create a new app
 3. Select the desired network (Base Sepolia, Ethereum Sepolia)
 4. Copy the API key from the app dashboard
-
-### Google Cloud Blockchain Node Engine
-1. Visit [Google Cloud Console](https://console.cloud.google.com/)
-2. Enable the Blockchain Node Engine API
-3. Create a new blockchain node
-4. Note the project ID and API key
 
 ## Security Best Practices
 

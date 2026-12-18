@@ -57,7 +57,7 @@ public static class BlockchainConfigurationFactory
         }
 
         // Create endpoint URL based on network and provider
-        var endpointUrl = CreateEndpointUrl(networkName, providerName, apiKey, configuration);
+        var endpointUrl = CreateEndpointUrl(networkName, providerName, apiKey);
 
         return new EasNetworkConfiguration(
             networkName,
@@ -72,13 +72,11 @@ public static class BlockchainConfigurationFactory
     /// <param name="networkName">Network name</param>
     /// <param name="providerName">Provider name</param>
     /// <param name="apiKey">API key for the provider</param>
-    /// <param name="configuration">Configuration source</param>
     /// <returns>Endpoint URL</returns>
     private static string CreateEndpointUrl(
         string networkName,
         string providerName,
-        string apiKey,
-        IConfiguration configuration)
+        string apiKey)
     {
         return (networkName.ToLowerInvariant(), providerName.ToLowerInvariant()) switch
         {
@@ -86,23 +84,9 @@ public static class BlockchainConfigurationFactory
             ("base sepolia", "alchemy") => $"https://base-sepolia.g.alchemy.com/v2/{apiKey}",
             ("ethereum sepolia", "coinbase") => $"https://api.developer.coinbase.com/rpc/v1/sepolia/{apiKey}",
             ("ethereum sepolia", "alchemy") => $"https://eth-sepolia.g.alchemy.com/v2/{apiKey}",
-            ("ethereum sepolia", "googlesepolia") => CreateGoogleSepoliaUrl(apiKey, configuration),
             ("hardhat", "hardhat") => "http://localhost:8545",
             _ => throw new ArgumentException($"Unsupported network/provider combination: {networkName}/{providerName}")
         };
-    }
-
-    private static string CreateGoogleSepoliaUrl(string apiKey, IConfiguration configuration)
-    {
-        var projectId = configuration["Blockchain:Ethereum:JsonRPC:GoogleSepolia:ProjectId"];
-        if (string.IsNullOrWhiteSpace(projectId))
-        {
-            throw new InvalidOperationException(
-                "Environment variable Blockchain__Ethereum__JsonRPC__GoogleSepolia__ProjectId is not set. " +
-                "Please set this environment variable with your Google Cloud project ID.");
-        }
-
-        return $"https://blockchain.googleapis.com/v1/projects/{projectId}/locations/us-central1/endpoints/ethereum-sepolia/rpc?key={apiKey}";
     }
 
     /// <summary>
